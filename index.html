@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الإدارة المدرسية المتكامل</title>
+    <!-- استيراد الخطوط والمكتبات -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #1e40af; 
+            --secondary: #475569;
+            --success: #059669;
+            --danger: #dc2626;
+            --bg: #f1f5f9;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: #1e293b;
+        }
+
+        /* القائمة العلوية */
+        .navbar {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.1);
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+        .nav-tab {
+            padding: 8px 20px;
+            color: white;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: var(--primary);
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        /* تنسيق الجداول (الجزء الأول) */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        h2, h3 { color: var(--primary); margin-top: 0; border-right: 4px solid var(--primary); padding-right: 10px; }
+
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 5px; color: var(--secondary); }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: 'Cairo';
+            outline: none;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: 'Cairo';
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+
+        /* الأقسام */
+        .section-item {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .section-item.active { background: #eff6ff; border-color: var(--primary); color: var(--primary); font-weight: bold; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #cbd5e1; padding: 12px; text-align: center; }
+        th { background: #f8fafc; color: var(--primary); }
+
+        /* تنسيق التقرير (الجزء الثاني) */
+        #report-form-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        #pdf-preview {
+            background: white;
+            padding: 30px;
+            border: 1px solid #ccc;
+            min-height: 600px;
+        }
+
+        .pdf-header { text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px; }
+        .pdf-section { margin-bottom: 15px; border: 1px solid #eee; padding: 10px; }
+        .pdf-section-title { background: #f9f9f9; padding: 5px; font-weight: bold; border-bottom: 1px solid #ccc; }
+        .pdf-field { margin: 8px 0; display: flex; border-bottom: 1px dashed #f0f0f0; }
+        .pdf-label { font-weight: bold; min-width: 140px; color: #444; }
+
+        #save-status {
+            position: fixed; top: 80px; left: 20px;
+            background: var(--success); color: white;
+            padding: 8px 16px; border-radius: 4px;
+            display: none; z-index: 1000;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="save-status">تم الحفظ بنجاح ✓</div>
+
+<nav class="navbar">
+    <div style="font-size: 1.2rem; font-weight: bold;">🏫 بوابة الإدارة التربوية</div>
+    <div class="nav-tabs">
+        <div class="nav-tab active" onclick="switchTab('schedule')">إدارة الجداول</div>
+        <div class="nav-tab" onclick="switchTab('report')">التقارير اليومية</div>
+    </div>
+</nav>
+
+<div class="container">
+    
+    <!-- قسم إدارة الجداول -->
+    <div id="schedule-section" class="dashboard-grid">
+        <div class="card">
+            <h3>الأقسام الدراسية</h3>
+            <div class="input-group">
+                <input type="text" id="sectionInput" placeholder="اسم القسم الجديد...">
+                <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="addSection()">إضافة قسم</button>
+            </div>
+            <div id="sectionsContainer"></div>
+        </div>
+
+        <div class="card">
+            <h2 id="currentSectionTitle">يرجى تحديد القسم</h2>
+            <div id="editorArea" style="display: none;">
+                <div style="display: flex; gap: 5px; margin-bottom: 15px;" id="daysTabs">
+                    <!-- التبديل بين الأيام -->
+                    <button class="btn btn-primary" onclick="changeDay('الأحد')">الأحد</button>
+                    <button class="btn btn-primary" onclick="changeDay('الإثنين')">الإثنين</button>
+                    <button class="btn btn-primary" onclick="changeDay('الثلاثاء')">الثلاثاء</button>
+                    <button class="btn btn-primary" onclick="changeDay('الأربعاء')">الأربعاء</button>
+                    <button class="btn btn-primary" onclick="changeDay('الخميس')">الخميس</button>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 2fr 2fr 1fr; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 8px;">
+                    <div class="input-group">
+                        <label>الحصة</label>
+                        <select id="timeInput">
+                            <option value="08:00 - 09:00">الحصة I (08:00)</option>
+                            <option value="09:00 - 10:00">الحصة II (09:00)</option>
+                            <option value="10:00 - 11:00">الحصة III (10:00)</option>
+                            <option value="11:00 - 12:00">الحصة IV (11:00)</option>
+                            <option value="13:00 - 14:00">الحصة V (13:00)</option>
+                            <option value="14:00 - 15:00">الحصة VI (14:00)</option>
+                            <option value="15:00 - 16:00">الحصة VII (15:00)</option>
+                            <option value="16:00 - 17:00">الحصة VIII (16:00)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>المادة</label>
+                        <input type="text" id="subjectInput" placeholder="مثال: فيزياء">
+                    </div>
+                    <div class="input-group">
+                        <label>الأستاذ</label>
+                        <input type="text" id="teacherInput" placeholder="اسم الأستاذ">
+                    </div>
+                    <button class="btn btn-success" style="margin-top: 25px;" onclick="addLesson()">تحديث</button>
+                </div>
+
+                <table id="lessonTable">
+                    <thead>
+                        <tr>
+                            <th>التوقيت</th>
+                            <th>المادة</th>
+                            <th>الأستاذ</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lessonBody"></tbody>
+                </table>
+            </div>
+            <div id="noSectionSelected" style="text-align: center; padding: 50px; color: #94a3b8;">
+                اختر قسماً من القائمة الجانبية للبدء
+            </div>
+        </div>
+    </div>
+
+    <!-- قسم التقارير -->
+    <div id="report-section" class="hidden">
+        <div id="report-form-container">
+            <div class="card">
+                <h3>تعبئة التقرير اليومي</h3>
+                <div class="input-group">
+                    <label>تاريخ اليوم</label>
+                    <input type="date" id="f-date" oninput="updatePreview()">
+                </div>
+                <div class="input-group">
+                    <label>المؤسسة</label>
+                    <input type="text" id="f-school" oninput="updatePreview()">
+                </div>
+                <div class="input-group">
+                    <label>اسم المشرف</label>
+                    <input type="text" id="f-supervisor" oninput="updatePreview()">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="input-group">
+                        <label>عدد الغائبين</label>
+                        <input type="number" id="f-absCount" oninput="updatePreview()">
+                    </div>
+                    <div class="input-group">
+                        <label>الأقسام المعنية</label>
+                        <input type="text" id="f-absClasses" oninput="updatePreview()">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>غياب الأساتذة / ملاحظات الانضباط</label>
+                    <textarea id="f-notes" rows="3" oninput="updatePreview()"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>حوادث طارئة</label>
+                    <textarea id="f-incidents" rows="2" oninput="updatePreview()"></textarea>
+                </div>
+                <button class="btn btn-success" style="width: 100%;" onclick="generatePDF()">📥 تحميل التقرير PDF</button>
+            </div>
+
+            <!-- معاينة الـ PDF المباشرة -->
+            <div class="card">
+                <h3>معاينة التقرير</h3>
+                <div id="pdf-content">
+                    <div class="pdf-header">
+                        <h2>التقرير اليومي للمشرف التربوي</h2>
+                        <p>وثيقة إدارية رقمية</p>
+                    </div>
+                    <div class="pdf-section">
+                        <div class="pdf-section-title">1. معلومات عامة</div>
+                        <div class="pdf-field"><span class="pdf-label">📅 التاريخ:</span> <span id="p-date">-</span></div>
+                        <div class="pdf-field"><span class="pdf-label">🏫 المؤسسة:</span> <span id="p-school">-</span></div>
+                        <div class="pdf-field"><span class="pdf-label">👤 المشرف:</span> <span id="p-supervisor">-</span></div>
+                    </div>
+                    <div class="pdf-section">
+                        <div class="pdf-section-title">2. الإحصائيات والانضباط</div>
+                        <div class="pdf-field"><span class="pdf-label">عدد الغيابات:</span> <span id="p-absCount">0</span></div>
+                        <div class="pdf-field"><span class="pdf-label">الأقسام:</span> <span id="p-absClasses">-</span></div>
+                        <div class="pdf-field"><span class="pdf-label">الملاحظات:</span> <span id="p-notes">-</span></div>
+                    </div>
+                    <div class="pdf-section">
+                        <div class="pdf-section-title">3. الحوادث الطارئة</div>
+                        <div class="pdf-field" style="border: none;"><span id="p-incidents">-</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- منطق إدارة الجداول ---
+    let db = JSON.parse(localStorage.getItem('school_manager_v2')) || {};
+    let currentSection = null;
+    let currentDay = 'الأحد';
+    const times = ["08:00 - 09:00", "09:00 - 10:00", "10:00 - 11:00", "11:00 - 12:00", "13:00 - 14:00", "14:00 - 15:00", "15:00 - 16:00", "16:00 - 17:00"];
+
+    window.onload = () => {
+        renderSections();
+        // وضع تاريخ اليوم تلقائياً في التقرير
+        document.getElementById('f-date').valueAsDate = new Date();
+        updatePreview();
+    };
+
+    function switchTab(tab) {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('schedule-section').classList.add('hidden');
+        document.getElementById('report-section').classList.add('hidden');
+        
+        if(tab === 'schedule') {
+            document.querySelector('[onclick="switchTab(\'schedule\')"]').classList.add('active');
+            document.getElementById('schedule-section').classList.remove('hidden');
+        } else {
+            document.querySelector('[onclick="switchTab(\'report\')"]').classList.add('active');
+            document.getElementById('report-section').classList.remove('hidden');
+        }
+    }
+
+    function addSection() {
+        const name = document.getElementById('sectionInput').value.trim();
+        if (!name || db[name]) return alert("اسم غير صالح أو موجود مسبقاً");
+        db[name] = [];
+        document.getElementById('sectionInput').value = '';
+        saveData();
+        renderSections();
+    }
+
+    function selectSection(name) {
+        currentSection = name;
+        document.getElementById('currentSectionTitle').innerText = "جدول: " + name;
+        document.getElementById('editorArea').style.display = 'block';
+        document.getElementById('noSectionSelected').style.display = 'none';
+        renderSections();
+        renderLessons();
+    }
+
+    function changeDay(day) {
+        currentDay = day;
+        renderLessons();
+    }
+
+    function addLesson() {
+        const time = document.getElementById('timeInput').value;
+        const subject = document.getElementById('subjectInput').value.trim();
+        const teacher = document.getElementById('teacherInput').value.trim();
+        if (!subject || !teacher) return alert("أكمل البيانات");
+
+        db[currentSection] = db[currentSection].filter(l => !(l.day === currentDay && l.time === time));
+        db[currentSection].push({ day: currentDay, time, subject, teacher });
+        saveData();
+        renderLessons();
+    }
+
+    function renderLessons() {
+        const tbody = document.getElementById('lessonBody');
+        tbody.innerHTML = '';
+        times.forEach(t => {
+            const lesson = db[currentSection].find(l => l.day === currentDay && l.time === t);
+            tbody.innerHTML += `
+                <tr>
+                    <td>${t}</td>
+                    <td>${lesson ? lesson.subject : '--'}</td>
+                    <td>${lesson ? lesson.teacher : '--'}</td>
+                    <td>${lesson ? `<button class="btn-danger" onclick="deleteLesson('${t}')">حذف</button>` : '-'}</td>
+                </tr>`;
+        });
+    }
+
+    function deleteLesson(time) {
+        db[currentSection] = db[currentSection].filter(l => !(l.day === currentDay && l.time === time));
+        saveData();
+        renderLessons();
+    }
+
+    function renderSections() {
+        const container = document.getElementById('sectionsContainer');
+        container.innerHTML = '';
+        Object.keys(db).forEach(name => {
+            container.innerHTML += `
+                <div class="section-item ${currentSection === name ? 'active' : ''}" onclick="selectSection('${name}')">
+                    <span>${name}</span>
+                    <button class="btn-danger" style="padding:2px 8px" onclick="event.stopPropagation(); deleteSection('${name}')">×</button>
+                </div>`;
+        });
+    }
+
+    function deleteSection(name) {
+        if(confirm("حذف القسم؟")) {
+            delete db[name];
+            if(currentSection === name) currentSection = null;
+            saveData();
+            renderSections();
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('school_manager_v2', JSON.stringify(db));
+        const status = document.getElementById('save-status');
+        status.style.display = 'block';
+        setTimeout(() => status.style.display = 'none', 1000);
+    }
+
+    // --- منطق التقرير و PDF ---
+    function updatePreview() {
+        document.getElementById('p-date').innerText = document.getElementById('f-date').value || '-';
+        document.getElementById('p-school').innerText = document.getElementById('f-school').value || '-';
+        document.getElementById('p-supervisor').innerText = document.getElementById('f-supervisor').value || '-';
+        document.getElementById('p-absCount').innerText = document.getElementById('f-absCount').value || '0';
+        document.getElementById('p-absClasses').innerText = document.getElementById('f-absClasses').value || '-';
+        document.getElementById('p-notes').innerText = document.getElementById('f-notes').value || '-';
+        document.getElementById('p-incidents').innerText = document.getElementById('f-incidents').value || '-';
+    }
+
+    function generatePDF() {
+        const element = document.getElementById('pdf-content');
+        const opt = {
+            margin: 0.5,
+            filename: `تقرير_${document.getElementById('f-date').value}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+
+</body>
+</html>
